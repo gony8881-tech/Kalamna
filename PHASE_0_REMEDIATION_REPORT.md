@@ -276,9 +276,12 @@ CREATE TABLE dataset_contributions (
     fontFamily: 'NotoSansArabic',
     fontFamilyFallback: const ['Roboto', 'sans-serif'],
     ```
-- **ب) القاموس التجريبي الأولي:**
-  - موجود في `assets/dictionaries/sudanese_dictionary.json` (ومُعلَن في `pubspec.yaml` و`AppConstants.dictionaryAssetPath`).
-  - تم التحقق من صلاحية JSON عبر `python3 -m json.tool` (`DICT_JSON_OK`)، ويحتوي على `5` مدخلات سودانية أولية (`sd_001`..`sd_005`) مع حقل صريح `"status": "placeholder"` ووصف `"Initial Phase 0 placeholder seed..."`.
+- **ب) القاموس التجريبي الأولي (`Placeholder`):**
+  - `sudanese_dictionary.json: PLACEHOLDER (5 entries) — NOT a functional dictionary. Real dictionary is Phase 2+.`
+  - **نتيجة فحص الاستخدام (`grep -rn "sudanese_dictionary" lib/`):**
+    - `lib/core/constants/app_constants.dart:12:      'assets/dictionaries/sudanese_dictionary.json';`
+    - **ملاحظة تقنية صريحة (دون حذف):** المسار يُقرأ فعلياً أثناء التهيئة عبر `DictionaryAssetLoader.loadSeedEntries()` (`lib/data/dictionaries/dictionary_asset_loader.dart:11`) ← `SqliteDictionaryRepository.seedFromAssetsIfEmpty()` (`lib/data/repositories/sqlite_repositories.dart:111`) ← `FoundationBootstrapService.initializeLocalFoundation()` (`lib/application/services/foundation_bootstrap_service.dart:28`) لتعبئة بذرة الـ 5 مدخلات الأولية في SQLite فقط عند أول تشغيل، ولا يمثل قاموساً وظيفياً أو محرك ترجمة فعلياً في Phase 0/1.
+  - تم التحقق من صلاحية JSON عبر `python3 -m json.tool` (`DICT_JSON_OK`)، مع `"status": "placeholder"` داخل [sudanese_dictionary.json](assets/dictionaries/sudanese_dictionary.json).
 - **ج) مكان شعار السودان بجانب اسم التطبيق:**
   - `SudanEmblemBadge` (`lib/presentation/widgets/sudan_emblem_badge.dart`, الأسطر 6–62) يرسم ألوان علم السودان باستخدام `CustomPainter` مع `Semantics`، وموضوع بجانب اسم التطبيق في `AppBar` داخل `lib/presentation/screens/home_shell_screen.dart` (الأسطر 22–41):
     ```dart
@@ -321,12 +324,14 @@ CREATE TABLE dataset_contributions (
 
 ---
 
-## 8. Phase 0 Status: CLOSED
+## 8. Phase 0 Status: CLOSED — PENDING CI VERIFICATION
 
-تم استيفاء جميع متطلبات التأسيس المعماري والأمني والتوثيقي والهوية البصرية والأصول في Phase 0.
-- **البنود المتبقية للمتابعة لاحقاً (لا تمنع إغلاق التصميم والتأسيس):**
-  1. تشغيل `flutter test` فعلياً على جهاز Android فعلي أو بيئة CI تتوفر فيها `libvk_swiftshader.so` (لأن `flutter_tester` على Termux/PRoot محجوب بيئياً بهذه المكتبة).
-  2. توسيع القاموس التجريبي من بذرة الـ 5 مدخلات عند البدء بواجهات القاموس في Phase 1 وما بعدها.
+- `flutter test`: BLOCKED locally (Termux/PRoot — `libvk_swiftshader.so`)
+- PENDING GitHub Actions run
+- `Ready for Phase 1`: CONDITIONAL — will be YES once CI passes
+- **البنود المتبقية للمتابعة لاحقاً:**
+  1. دفع المستودع إلى GitHub وتشغيل `.github/workflows/flutter-test.yml` للتحقق الفعلي من جميع حالات الاختبار (`test/phase0_architecture_test.dart` و`test/widget_test.dart`).
+  2. توسيع القاموس التجريبي من بذرة الـ 5 مدخلات (`PLACEHOLDER`) في Phase 2+.
 
 ---
 
@@ -335,12 +340,25 @@ CREATE TABLE dataset_contributions (
 
 ---
 
-## 10. Ready for Phase 1: YES
-- **السبب:** اكتملت البنية المعمارية النظيفة ومخطط SQLite (6 جداول/4 فهارس) وعقود Stubs والهوية البصرية مع خط `NotoSansArabic-Variable.ttf` والقاموس التجريبي واجتياز `flutter pub get` و`flutter analyze` مع حجب `flutter_tester` بيئياً فقط لإعادة تشغيله على Android/CI.
+## 10. Ready for Phase 1: CONDITIONAL — will be YES once CI passes
+- **السبب:** اكتملت البنية المعمارية النظيفة ومخطط SQLite (6 جداول/4 فهارس) وعقود Stubs والهوية البصرية مع خط `NotoSansArabic-Variable.ttf` واجتياز `flutter pub get` و`flutter analyze`، ويبقى اعتماد الإغلاق النهائي مشروطاً بنجاح `flutter test` عبر GitHub Actions.
 
 ---
 
 ## C. التحقق النهائي (بعد آخر تعديل)
 - `flutter pub get`: `Got dependencies!` (**PASS**).
 - `flutter analyze`: `No issues found!` (**PASS**).
-- `flutter test --reporter expanded`: **BLOCKED** بسبب غياب `libvk_swiftshader.so` عن `flutter_tester` في Termux/PRoot.
+- `flutter test --reporter expanded`: **BLOCKED** محلياً بسبب غياب `libvk_swiftshader.so` عن `flutter_tester` في Termux/PRoot (ومُجهّز للتشغيل عبر GitHub Actions).
+
+---
+
+## CI Verification Plan (GitHub Actions)
+- **الملف:** `.github/workflows/flutter-test.yml` (راجع أيضاً [docs/CI_PLAN.md](docs/CI_PLAN.md))
+- **الإصدار المثبت:** Flutter `3.51.0-0.2.pre` / Dart `3.15.0-118.1.beta` (`channel: 'beta'` في `subosito/flutter-action@v2` مطابقاً لسجل إطلاقات Flutter الرسمي)
+- **الخطوة المطلوبة من المستخدم:**
+  ```bash
+  ./scripts/push_to_github.sh <user> <repo>
+  ```
+- **بعد نجاح CI:** تحديث هذا التقرير إلى:
+  - `"flutter test: PASS (CI run #<id> — <url>)"`
+  - `"Ready for Phase 1: YES"` و`"Phase 0 Status: CLOSED"`

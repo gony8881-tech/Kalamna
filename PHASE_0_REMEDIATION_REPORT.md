@@ -354,13 +354,13 @@ CREATE TABLE dataset_contributions (
 
 ## CI Verification Plan (GitHub Actions)
 - **الملف:** `.github/workflows/flutter-test.yml` (راجع أيضاً [docs/CI_PLAN.md](docs/CI_PLAN.md))
-- **الإصدار النهائي المثبت في CI:** Flutter `3.51.0-0.2.pre` / Dart `3.15.0-118.1.beta` (`channel: 'beta'` في `subosito/flutter-action@v2`؛ لأن `pubspec.yaml` يفرض `sdk: ^3.15.0-118.1.beta` ولا يسمح بـ Dart 3.4.x / Flutter `3.24.5`)
-- **آلية التشغيل الحالية:** `workflow_dispatch` فقط مؤقتاً (مع خطوة `Manual dispatch only (temp)` وحذف `push`/`pull_request` مؤقتاً لتجربته يدوياً بعد الدفع)
+- **الإصدار النهائي المثبت في CI:** Flutter `3.50.1` / Dart `3.14.0` (`channel: 'stable'` في `subosito/flutter-action@v2`)؛ وهو أحدث إصدار `stable` رسمي متوافق مع `material_ui: ^1.1.0` (`flutter >=3.47.0`, `sdk ^3.13.0`) و`flutter_lints: ^6.0.0` (`sdk ^3.8.0`) و`sqflite: ^2.4.6` (`flutter >=3.44.0`, `sdk ^3.12.0`).
+- **ملاحظة تعديل قيد SDK:** `Note: pubspec.yaml was initially generated with sdk ^3.15.0-118.1.beta by Flutter pre-release on Termux; corrected to '>=3.4.0 <4.0.0' to allow stable toolchain and CI compatibility.`
+- **آلية التشغيل:** تلقائياً عند `push` و`pull_request` على `main` و`master` بالإضافة إلى `workflow_dispatch`.
 - **الخطوة المطلوبة من المستخدم:**
   ```bash
   ./scripts/push_to_github.sh <user> <repo>
   ```
-  ثم تشغيل الـ workflow يدوياً من GitHub Actions (`Run workflow`).
 - **بعد نجاح CI:** تحديث هذا التقرير إلى:
   - `"flutter test: PASS (CI run #<id> — <url>)"`
-  - `"Ready for Phase 1: YES"` و`"Phase 0 Status: CLOSED"` (وإعادة تفعيل `push`/`pull_request` إذا رغبت)
+  - `"Ready for Phase 1: YES"` و`"Phase 0 Status: CLOSED"`

@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "status": "placeholder",
+  "language": "ar-SD",
+  "description": "Initial Phase 0 placeholder seed for the Sudanese cultural and dialect dictionary in KALAMNA",
+  "entries": [
+    {
+      "id": "sd_001",
+      "sudanese": "أبشر",
+      "msa": "أبشر بالخير / تم الأمر",
+      "english": "Consider it done / Gladly",
+      "region": "عام",
+      "category": "greetings_and_courtesy",
+      "example_sudanese": "أبشر يا زول، الموضوع ده منتهي."
+    },
+    {
+      "id": "sd_002",
+      "sudanese": "يا زول",
+      "msa": "يا رجل / يا صديقي",
+      "english": "Hey friend / buddy",
+      "region": "عام",
+      "category": "social_address",
+      "example_sudanese": "يا زول أخبارك شنو؟"
+    },
+    {
+      "id": "sd_003",
+      "sudanese": "كيفنك",
+      "msa": "كيف حالك",
+      "english": "How are you?",
+      "region": "الوسط",
+      "category": "greetings_and_courtesy",
+      "example_sudanese": "كيفنك وكيف الأهل؟"
+    },
+    {
+      "id": "sd_004",
+      "sudanese": "كويس شديد",
+      "msa": "جيد جداً",
+      "english": "Very good",
+      "region": "عام",
+      "category": "common_expressions",
+      "example_sudanese": "الشغل ماشي كويس شديد."
+    },
+    {
+      "id": "sd_005",
+      "sudanese": "مافي عوجة",
+      "msa": "لا توجد مشكلة / الأمر على ما يرام",
+      "english": "No problem / All is well",
+      "region": "عام",
+      "category": "common_expressions",
+      "example_sudanese": "اطمئن، مافي عوجة خالص."
+    }
+  ]
+}

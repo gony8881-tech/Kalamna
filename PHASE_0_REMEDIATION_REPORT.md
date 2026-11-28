@@ -354,11 +354,13 @@ CREATE TABLE dataset_contributions (
 
 ## CI Verification Plan (GitHub Actions)
 - **الملف:** `.github/workflows/flutter-test.yml` (راجع أيضاً [docs/CI_PLAN.md](docs/CI_PLAN.md))
-- **الإصدار المثبت:** Flutter `3.51.0-0.2.pre` / Dart `3.15.0-118.1.beta` (`channel: 'beta'` في `subosito/flutter-action@v2` مطابقاً لسجل إطلاقات Flutter الرسمي)
+- **الإصدار النهائي المثبت في CI:** Flutter `3.51.0-0.2.pre` / Dart `3.15.0-118.1.beta` (`channel: 'beta'` في `subosito/flutter-action@v2`؛ لأن `pubspec.yaml` يفرض `sdk: ^3.15.0-118.1.beta` ولا يسمح بـ Dart 3.4.x / Flutter `3.24.5`)
+- **آلية التشغيل الحالية:** `workflow_dispatch` فقط مؤقتاً (مع خطوة `Manual dispatch only (temp)` وحذف `push`/`pull_request` مؤقتاً لتجربته يدوياً بعد الدفع)
 - **الخطوة المطلوبة من المستخدم:**
   ```bash
   ./scripts/push_to_github.sh <user> <repo>
   ```
+  ثم تشغيل الـ workflow يدوياً من GitHub Actions (`Run workflow`).
 - **بعد نجاح CI:** تحديث هذا التقرير إلى:
   - `"flutter test: PASS (CI run #<id> — <url>)"`
-  - `"Ready for Phase 1: YES"` و`"Phase 0 Status: CLOSED"`
+  - `"Ready for Phase 1: YES"` و`"Phase 0 Status: CLOSED"` (وإعادة تفعيل `push`/`pull_request` إذا رغبت)

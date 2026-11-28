@@ -1,10 +1,6 @@
 name: Flutter CI
 
 on:
-  push:
-    branches: [ main, master ]
-  pull_request:
-    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -13,6 +9,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Manual dispatch only (temp)
+        run: echo "Manual dispatch only (temp) — verifying Flutter 3.51.0-0.2.pre (beta)"
+
       - name: Checkout
         uses: actions/checkout@v4
 

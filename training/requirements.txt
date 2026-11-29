@@ -1,0 +1,7 @@
+transformers==4.38.2
+torch>=2.0.0
+sentencepiece
+onnx
+onnxruntime
+sacremoses
+datasets

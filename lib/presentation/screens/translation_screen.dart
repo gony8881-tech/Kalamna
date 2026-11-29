@@ -72,6 +72,12 @@ class _TranslationScreenState extends State<TranslationScreen> {
       setState(() {
         _translatedText = result;
       });
+      await state.saveTranslationToHistory(
+        sourceText: text,
+        translatedText: result,
+        sourceLang: state.sourceLanguage.code,
+        targetLang: state.targetLanguage.code,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {

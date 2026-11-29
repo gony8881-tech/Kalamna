@@ -333,14 +333,22 @@ void main() {
     'TranslationScreen uses injected TranslationEngine with loading state and microphone button',
     (WidgetTester tester) async {
       final injectedEngine = _RecordingTranslationEngine();
+      final historyRepo = _InMemoryHistoryRepository();
 
       await tester.pumpWidget(
         KalamnaApp(
+          historyRepository: historyRepo,
           translationEngine: injectedEngine,
           autoBootstrap: false,
         ),
       );
       await tester.pumpAndSettle();
+
+      // التأكد من إزالة بطاقة المطورين من الشاشة الرئيسية
+      expect(
+        find.text('المرحلة 1: الوظائف الأساسية (بدون نماذج الذكاء الاصطناعي بعد)'),
+        findsNothing,
+      );
 
       await tester.tap(find.text('الترجمة'));
       await tester.pumpAndSettle();
@@ -377,12 +385,30 @@ void main() {
         findsOneWidget,
       );
 
-      // التحقق من زر الميكروفون التحضيري للمرحلة 3
-      await tester.tap(find.byTooltip('الإدخال الصوتي (المرحلة 3)'));
+      // التحقق من حفظ الترجمة في السجل تلقائياً
+      expect(historyRepo.items.length, 1);
+      expect(historyRepo.items.first.sourceText, 'مرحب حبابك');
+      expect(
+        historyRepo.items.first.translatedText,
+        'Translation Engine will be integrated here',
+      );
+
+      // التحقق من زر الميكروفون
+      await tester.tap(find.byTooltip('الإدخال الصوتي'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(
-        find.text('التعرف على الصوت (ASR) قيد التحضير للمرحلة 3.'),
+        find.text('التعرف على الصوت سيتوفر قريباً'),
+        findsOneWidget,
+      );
+
+      // التحقق من ظهور الترجمة المحفوظة في شاشة السجل
+      await tester.tap(find.text('السجل'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('مرحب حبابك'), findsOneWidget);
+      expect(
+        find.text('Translation Engine will be integrated here'),
         findsOneWidget,
       );
 

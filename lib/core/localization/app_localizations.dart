@@ -88,8 +88,8 @@ class AppLocalizations {
   String get historyEmptyTitle =>
       isArabic ? 'سجل الترجمات فارغ حالياً' : 'Translation history is empty';
   String get historyEmptySubtitle => isArabic
-      ? 'ستظهر هنا الترجمات المحفوظة في قاعدة البيانات المحلية عند تفعيل الترجمة الفعلية.'
-      : 'Locally saved translations will appear here once live translation is enabled.';
+      ? 'ستظهر هنا الترجمات المحفوظة على جهازك.'
+      : 'Your saved local translations will appear here.';
   String get deleteRecordTooltip => isArabic ? 'حذف السجل' : 'Delete entry';
   String get clearAllButton => isArabic ? 'مسح الكل' : 'Clear All';
   String get clearAllDialogTitle =>
@@ -112,8 +112,8 @@ class AppLocalizations {
   String get translationScreenTitle =>
       isArabic ? 'الترجمة النصية' : 'Text Translation';
   String get translationScreenSubtitle => isArabic
-      ? 'واجهة المرحلة 1 — بدون نماذج ذكاء اصطناعي بعد'
-      : 'Phase 1 UI — offline AI models not integrated yet';
+      ? 'ترجمة نصية محلية دون اتصال بالإنترنت'
+      : 'Offline local text translation';
   String get translationInputLabel =>
       isArabic ? 'النص المراد ترجمته' : 'Source text';
   String get translationInputHint =>
@@ -123,10 +123,10 @@ class AppLocalizations {
   String get translatingLabel =>
       isArabic ? 'جاري الترجمة...' : 'Translating...';
   String get voiceInputTooltip =>
-      isArabic ? 'الإدخال الصوتي (المرحلة 3)' : 'Voice input (Phase 3)';
+      isArabic ? 'الإدخال الصوتي' : 'Voice input';
   String get voiceInputPhase3Notice => isArabic
-      ? 'التعرف على الصوت (ASR) قيد التحضير للمرحلة 3.'
-      : 'Voice recognition (ASR) is being prepared for Phase 3.';
+      ? 'التعرف على الصوت سيتوفر قريباً'
+      : 'Voice recognition will be available soon';
   String get translationOutputTitle =>
       isArabic ? 'النتيجة' : 'Translation Result';
   String get translationStubMessage => isArabic

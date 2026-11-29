@@ -68,6 +68,7 @@ class AppStateProvider extends ChangeNotifier {
   List<TranslationRecord> _history = const [];
   bool _isLoadingHistory = false;
   String? _historyError;
+  int _localHistoryIdCounter = -1;
 
   List<DictionaryEntry> _dictionaryEntries = const [];
   bool _isLoadingDictionary = false;
@@ -251,6 +252,51 @@ class AppStateProvider extends ChangeNotifier {
     _allowDatasetCollection = value;
     _safeNotify();
     await _persistSettings();
+  }
+
+  Future<void> saveTranslationToHistory({
+    required String sourceText,
+    required String translatedText,
+    required String sourceLang,
+    required String targetLang,
+    String inputMode = 'text',
+  }) async {
+    if (!_autoSaveHistory) return;
+    final repo = _historyRepository;
+    final createdAt = DateTime.now();
+    _historyError = null;
+    try {
+      final int id;
+      if (repo != null) {
+        id = await repo.saveTranslation(
+          TranslationRecord(
+            sourceText: sourceText,
+            translatedText: translatedText,
+            sourceLang: sourceLang,
+            targetLang: targetLang,
+            inputMode: inputMode,
+            createdAt: createdAt,
+          ),
+        );
+      } else {
+        id = _localHistoryIdCounter--;
+      }
+
+      final savedRecord = TranslationRecord(
+        id: id,
+        sourceText: sourceText,
+        translatedText: translatedText,
+        sourceLang: sourceLang,
+        targetLang: targetLang,
+        inputMode: inputMode,
+        createdAt: createdAt,
+      );
+      _history = List.unmodifiable([savedRecord, ..._history]);
+      _safeNotify();
+    } on AppFailure catch (e) {
+      _historyError = e.message;
+      _safeNotify();
+    }
   }
 
   Future<void> loadHistory() async {

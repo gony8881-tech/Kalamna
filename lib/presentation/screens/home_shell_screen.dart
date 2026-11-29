@@ -169,11 +169,6 @@ class _HomeOverviewBody extends StatelessWidget {
           ),
           const SizedBox(height: 12),
         ],
-        _PhaseStatusBanner(
-          badgeText: loc.offlineBadge,
-          phaseText: loc.phaseBanner,
-        ),
-        const SizedBox(height: 16),
         _LanguageDirectionCard(
           loc: loc,
           state: state,
@@ -220,46 +215,6 @@ class _FoundationErrorBanner extends StatelessWidget {
   }
 }
 
-class _PhaseStatusBanner extends StatelessWidget {
-  final String badgeText;
-  final String phaseText;
-
-  const _PhaseStatusBanner({
-    required this.badgeText,
-    required this.phaseText,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.offline_pin_rounded, color: primary, size: 20),
-                const SizedBox(width: 8),
-                Text(
-                  badgeText,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: primary,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(phaseText, style: const TextStyle(fontSize: 13)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _LanguageDirectionCard extends StatelessWidget {
   final AppLocalizations loc;
   final AppStateProvider state;
@@ -285,7 +240,7 @@ class _LanguageDirectionCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () => _showPhase0Notice(context, loc),
+                    onPressed: () => _showVoiceSoonNotice(context, loc),
                     icon: const Icon(Icons.mic_none_rounded),
                     label: Text(loc.voiceModeTitle),
                   ),
@@ -310,9 +265,9 @@ class _LanguageDirectionCard extends StatelessWidget {
     );
   }
 
-  void _showPhase0Notice(BuildContext context, AppLocalizations loc) {
+  void _showVoiceSoonNotice(BuildContext context, AppLocalizations loc) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(loc.phase0StubNotice)),
+      SnackBar(content: Text(loc.voiceInputPhase3Notice)),
     );
   }
 }

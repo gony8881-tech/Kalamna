@@ -3,29 +3,34 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/services/foundation_bootstrap_service.dart';
+import '../../application/usecases/phase0_usecases.dart';
 import '../../core/errors/app_failures.dart';
 import '../../domain/entities/dictionary_entry.dart';
 import '../../domain/entities/supported_language.dart';
 import '../../domain/entities/translation_record.dart';
 import '../../domain/entities/user_settings.dart';
+import '../../domain/repositories/dictionary_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../domain/repositories/translation_history_repository.dart';
 
-/// مزود الحالة المركزي للتطبيق مع مزامنة الإعدادات وسجل الترجمات محلياً في SQLite
+/// مزود الحالة المركزي للتطبيق مع مزامنة الإعدادات والسجل والقاموس محلياً في SQLite
 class AppStateProvider extends ChangeNotifier {
   final FoundationBootstrapService? _bootstrapService;
   final SettingsRepository? _settingsRepository;
   final TranslationHistoryRepository? _historyRepository;
+  final DictionaryRepository? _dictionaryRepository;
 
   AppStateProvider({
     FoundationBootstrapService? bootstrapService,
     SettingsRepository? settingsRepository,
     TranslationHistoryRepository? historyRepository,
+    DictionaryRepository? dictionaryRepository,
     bool autoBootstrap = true,
   }) : this._internal(
           bootstrapService,
           settingsRepository,
           historyRepository,
+          dictionaryRepository,
           autoBootstrap,
         );
 
@@ -33,6 +38,7 @@ class AppStateProvider extends ChangeNotifier {
     this._bootstrapService,
     this._settingsRepository,
     this._historyRepository,
+    this._dictionaryRepository,
     bool autoBootstrap,
   ) {
     if (autoBootstrap && _bootstrapService != null) {
@@ -57,6 +63,11 @@ class AppStateProvider extends ChangeNotifier {
   bool _isLoadingHistory = false;
   String? _historyError;
 
+  List<DictionaryEntry> _dictionaryEntries = const [];
+  bool _isLoadingDictionary = false;
+  String? _dictionaryError;
+  String _dictionaryQuery = '';
+
   Locale get locale => _locale;
   ThemeMode get themeMode => _themeMode;
   SupportedLanguage get sourceLanguage => _sourceLanguage;
@@ -72,6 +83,11 @@ class AppStateProvider extends ChangeNotifier {
   List<TranslationRecord> get history => _history;
   bool get isLoadingHistory => _isLoadingHistory;
   String? get historyError => _historyError;
+
+  List<DictionaryEntry> get dictionaryEntries => _dictionaryEntries;
+  bool get isLoadingDictionary => _isLoadingDictionary;
+  String? get dictionaryError => _dictionaryError;
+  String get dictionaryQuery => _dictionaryQuery;
 
   TranslationDirection get currentDirection => TranslationDirection(
         source: _sourceLanguage,
@@ -110,6 +126,12 @@ class AppStateProvider extends ChangeNotifier {
 
     if (_historyRepository != null) {
       await loadHistory();
+    }
+    if (_dictionaryRepository != null) {
+      await loadDictionary();
+    } else {
+      _dictionaryEntries = _previewDictionary;
+      _safeNotify();
     }
   }
 
@@ -243,6 +265,45 @@ class AppStateProvider extends ChangeNotifier {
       _safeNotify();
     } on AppFailure catch (e) {
       _historyError = e.message;
+      _safeNotify();
+    }
+  }
+
+  Future<void> loadDictionary() => searchDictionary(_dictionaryQuery);
+
+  Future<void> searchDictionary(String query) async {
+    _dictionaryQuery = query;
+    final repo = _dictionaryRepository;
+    if (repo == null) {
+      final normalized = query.trim().toLowerCase();
+      _dictionaryEntries = normalized.isEmpty
+          ? _previewDictionary
+          : _previewDictionary.where((entry) {
+              return entry.sudaneseTerm.toLowerCase().contains(normalized) ||
+                  entry.msaEquivalent.toLowerCase().contains(normalized) ||
+                  entry.englishEquivalent.toLowerCase().contains(normalized) ||
+                  entry.region.toLowerCase().contains(normalized) ||
+                  (entry.exampleSudanese?.toLowerCase().contains(normalized) ??
+                      false);
+            }).toList(growable: false);
+      _safeNotify();
+      return;
+    }
+
+    _isLoadingDictionary = true;
+    _dictionaryError = null;
+    _safeNotify();
+
+    try {
+      final useCase = SearchSudaneseDictionaryUseCase(repo);
+      final results = await useCase(query);
+      _dictionaryEntries = List.unmodifiable(results);
+    } on AppFailure catch (e) {
+      _dictionaryError = e.message;
+    } catch (e) {
+      _dictionaryError = e.toString();
+    } finally {
+      _isLoadingDictionary = false;
       _safeNotify();
     }
   }

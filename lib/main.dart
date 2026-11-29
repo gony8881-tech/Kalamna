@@ -11,6 +11,7 @@ import 'data/datasources/local_database_datasource.dart';
 import 'data/dictionaries/dictionary_asset_loader.dart';
 import 'data/local_database/kalamna_database.dart';
 import 'data/repositories/sqlite_repositories.dart';
+import 'domain/repositories/dictionary_repository.dart';
 import 'domain/repositories/settings_repository.dart';
 import 'domain/repositories/translation_history_repository.dart';
 import 'presentation/screens/home_shell_screen.dart';
@@ -46,6 +47,7 @@ void main() {
       bootstrapService: bootstrapService,
       settingsRepository: settingsRepo,
       historyRepository: historyRepo,
+      dictionaryRepository: dictionaryRepo,
     ),
   );
 }
@@ -55,6 +57,7 @@ class KalamnaApp extends StatelessWidget {
   final FoundationBootstrapService? bootstrapService;
   final SettingsRepository? settingsRepository;
   final TranslationHistoryRepository? historyRepository;
+  final DictionaryRepository? dictionaryRepository;
   final bool autoBootstrap;
 
   const KalamnaApp({
@@ -62,6 +65,7 @@ class KalamnaApp extends StatelessWidget {
     this.bootstrapService,
     this.settingsRepository,
     this.historyRepository,
+    this.dictionaryRepository,
     this.autoBootstrap = true,
   });
 
@@ -72,6 +76,7 @@ class KalamnaApp extends StatelessWidget {
         bootstrapService: bootstrapService,
         settingsRepository: settingsRepository,
         historyRepository: historyRepository,
+        dictionaryRepository: dictionaryRepository,
         autoBootstrap: autoBootstrap,
       ),
       child: Consumer<AppStateProvider>(

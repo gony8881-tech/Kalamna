@@ -51,6 +51,7 @@ class AppLocalizations {
   // التنقل الرئيسي (Phase 1)
   String get navHome => isArabic ? 'الرئيسية' : 'Home';
   String get navTranslate => isArabic ? 'الترجمة' : 'Translate';
+  String get navDictionary => isArabic ? 'القاموس' : 'Dictionary';
   String get navHistory => isArabic ? 'السجل' : 'History';
   String get navSettings => isArabic ? 'الإعدادات' : 'Settings';
 
@@ -130,6 +131,26 @@ class AppLocalizations {
   String get translationOutputPlaceholder => isArabic
       ? 'ستظهر نتيجة الترجمة هنا بعد تفعيل المحرك المحلي.'
       : 'Translated text will appear here once the local engine is enabled.';
+
+  // شاشة القاموس (Phase 1)
+  String get dictionaryScreenSubtitle => isArabic
+      ? 'المداخل المحفوظة محلياً في جدول dictionary'
+      : 'Entries stored locally in the dictionary table';
+  String get dictionarySearchLabel =>
+      isArabic ? 'بحث في القاموس' : 'Search dictionary';
+  String get dictionarySearchHint => isArabic
+      ? 'ابحث بالعربية أو الإنجليزية...'
+      : 'Search in Arabic or English...';
+  String get dictionaryEmptyTitle =>
+      isArabic ? 'لا توجد نتائج مطابقة' : 'No matching entries found';
+  String get dictionaryEmptySubtitle => isArabic
+      ? 'جرّب البحث بكلمة سودانية أو فصحى أو إنجليزية أخرى.'
+      : 'Try another Sudanese, MSA, or English keyword.';
+  String get dictionaryMsaLabel => isArabic ? 'الفصحى' : 'MSA';
+  String get dictionaryEnglishLabel => isArabic ? 'الإنجليزية' : 'English';
+  String get dictionaryExampleLabel => isArabic ? 'مثال' : 'Example';
+  String dictionaryEntryCount(int count) =>
+      isArabic ? '$count مدخل' : '$count entries';
 
   String historySubtitle() => isArabic
       ? 'محفوظ محلياً في جدول translations'

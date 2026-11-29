@@ -7,11 +7,12 @@ import '../state_management/app_state_provider.dart';
 import '../themes/kalamna_theme.dart';
 import '../widgets/language_direction_row.dart';
 import '../widgets/sudan_emblem_badge.dart';
+import 'dictionary_screen.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
 import 'translation_screen.dart';
 
-/// الشاشة الرئيسية والتنقل بين وحدات المرحلة 1 (الرئيسية / الترجمة / السجل / الإعدادات)
+/// الشاشة الرئيسية والتنقل بين وحدات المرحلة 1 (الرئيسية / الترجمة / القاموس / السجل / الإعدادات)
 class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
 
@@ -28,6 +29,8 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       _selectedIndex = index;
     });
     if (index == 2) {
+      state.loadDictionary();
+    } else if (index == 3) {
       state.loadHistory();
     }
   }
@@ -90,8 +93,9 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       body: SafeArea(
         child: switch (_selectedIndex) {
           1 => const TranslationScreen(),
-          2 => const HistoryScreen(),
-          3 => const SettingsScreen(),
+          2 => const DictionaryScreen(),
+          3 => const HistoryScreen(),
+          4 => const SettingsScreen(),
           _ => _HomeOverviewBody(
               loc: loc,
               state: state,
@@ -112,6 +116,11 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
             icon: const Icon(Icons.translate_outlined),
             selectedIcon: const Icon(Icons.translate_rounded),
             label: loc.navTranslate,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.menu_book_outlined),
+            selectedIcon: const Icon(Icons.menu_book_rounded),
+            label: loc.navDictionary,
           ),
           NavigationDestination(
             icon: const Icon(Icons.history_outlined),

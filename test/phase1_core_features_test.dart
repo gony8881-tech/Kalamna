@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kalamna/domain/entities/dictionary_entry.dart';
 import 'package:kalamna/domain/entities/translation_record.dart';
 import 'package:kalamna/domain/entities/user_settings.dart';
+import 'package:kalamna/domain/repositories/dictionary_repository.dart';
 import 'package:kalamna/domain/repositories/settings_repository.dart';
 import 'package:kalamna/domain/repositories/translation_history_repository.dart';
 import 'package:kalamna/main.dart';
@@ -88,6 +90,37 @@ class _InMemoryHistoryRepository implements TranslationHistoryRepository {
       }
     }
   }
+}
+
+class _InMemoryDictionaryRepository implements DictionaryRepository {
+  final List<DictionaryEntry> entries;
+
+  _InMemoryDictionaryRepository(this.entries);
+
+  @override
+  Future<int> addEntry(DictionaryEntry entry) async {
+    entries.add(entry);
+    return entries.length;
+  }
+
+  @override
+  Future<List<DictionaryEntry>> getAllTerms() async => List.unmodifiable(entries);
+
+  @override
+  Future<List<DictionaryEntry>> searchTerms(String query) async {
+    final normalized = query.trim().toLowerCase();
+    if (normalized.isEmpty) return getAllTerms();
+    return entries.where((entry) {
+      return entry.sudaneseTerm.toLowerCase().contains(normalized) ||
+          entry.msaEquivalent.toLowerCase().contains(normalized) ||
+          entry.englishEquivalent.toLowerCase().contains(normalized) ||
+          entry.region.toLowerCase().contains(normalized) ||
+          (entry.exampleSudanese?.toLowerCase().contains(normalized) ?? false);
+    }).toList(growable: false);
+  }
+
+  @override
+  Future<void> seedFromAssetsIfEmpty() async {}
 }
 
 void main() {
@@ -227,6 +260,116 @@ void main() {
         ),
         findsWidgets,
       );
+    },
+  );
+
+  testWidgets(
+    'DictionaryScreen displays all 5 seeded entries and filters by Arabic or English query',
+    (WidgetTester tester) async {
+      final createdAt = DateTime(2026, 11, 29);
+      final dictionaryRepo = _InMemoryDictionaryRepository([
+        DictionaryEntry(
+          id: 1,
+          externalId: 'sd_001',
+          sudaneseTerm: 'أبشر',
+          msaEquivalent: 'أبشر بالخير / تم الأمر',
+          englishEquivalent: 'Consider it done / Gladly',
+          region: 'عام',
+          category: 'greetings_and_courtesy',
+          exampleSudanese: 'أبشر يا زول، الموضوع ده منتهي.',
+          createdAt: createdAt,
+        ),
+        DictionaryEntry(
+          id: 2,
+          externalId: 'sd_002',
+          sudaneseTerm: 'يا زول',
+          msaEquivalent: 'يا رجل / يا صديقي',
+          englishEquivalent: 'Hey friend / buddy',
+          region: 'عام',
+          category: 'social_address',
+          exampleSudanese: 'يا زول أخبارك شنو؟',
+          createdAt: createdAt,
+        ),
+        DictionaryEntry(
+          id: 3,
+          externalId: 'sd_003',
+          sudaneseTerm: 'كيفنك',
+          msaEquivalent: 'كيف حالك',
+          englishEquivalent: 'How are you?',
+          region: 'الوسط',
+          category: 'greetings_and_courtesy',
+          exampleSudanese: 'كيفنك وكيف الأهل؟',
+          createdAt: createdAt,
+        ),
+        DictionaryEntry(
+          id: 4,
+          externalId: 'sd_004',
+          sudaneseTerm: 'كويس شديد',
+          msaEquivalent: 'جيد جداً',
+          englishEquivalent: 'Very good',
+          region: 'عام',
+          category: 'common_expressions',
+          exampleSudanese: 'الشغل ماشي كويس شديد.',
+          createdAt: createdAt,
+        ),
+        DictionaryEntry(
+          id: 5,
+          externalId: 'sd_005',
+          sudaneseTerm: 'مافي عوجة',
+          msaEquivalent: 'لا توجد مشكلة / الأمر على ما يرام',
+          englishEquivalent: 'No problem / All is well',
+          region: 'عام',
+          category: 'common_expressions',
+          exampleSudanese: 'اطمئن، مافي عوجة خالص.',
+          createdAt: createdAt,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        KalamnaApp(
+          dictionaryRepository: dictionaryRepo,
+          autoBootstrap: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('القاموس'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('5 مدخل'), findsOneWidget);
+      expect(find.text('أبشر'), findsOneWidget);
+      expect(find.text('يا زول'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('مافي عوجة'), 200);
+      expect(find.text('مافي عوجة'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.byType(TextField), -200);
+      await tester.pumpAndSettle();
+
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+
+      // بحث بالعربية
+      await tester.enterText(find.byType(TextField), 'كيفنك');
+      await tester.pumpAndSettle();
+
+      expect(find.text('كيفنك'), findsOneWidget);
+      expect(find.text('أبشر'), findsNothing);
+
+      // بحث بالإنجليزية
+      await tester.enterText(find.byType(TextField), 'Very good');
+      await tester.pumpAndSettle();
+
+      expect(find.text('كويس شديد'), findsOneWidget);
+      expect(find.text('كيفنك'), findsNothing);
+
+      // حالة عدم وجود نتائج
+      await tester.enterText(find.byType(TextField), 'nonexistent_term_xyz');
+      await tester.pumpAndSettle();
+
+      expect(find.text('لا توجد نتائج مطابقة'), findsOneWidget);
     },
   );
 }

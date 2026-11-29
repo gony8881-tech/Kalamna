@@ -294,7 +294,8 @@ void main() {
       injectedEngine.completer.complete(
         'Translation Engine will be integrated here',
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(
         find.text('Translation Engine will be integrated here'),
@@ -303,16 +304,19 @@ void main() {
 
       // التحقق من زر الميكروفون التحضيري للمرحلة 3
       await tester.tap(find.byTooltip('الإدخال الصوتي (المرحلة 3)'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       expect(
         find.text('التعرف على الصوت (ASR) قيد التحضير للمرحلة 3.'),
         findsOneWidget,
       );
 
-      // التحقق من المحرك الوهمي الافتراضي مباشرة
-      final stubResult = await const StubTranslationEngine(
-        simulatedDelay: Duration.zero,
-      ).translate('مرحب', 'ar-SD', 'en');
+      // تشغيل المحرك الوهمي داخل runAsync حتى لا يعلق مؤقت Future.delayed في FakeAsync
+      final stubResult = await tester.runAsync(
+        () => const StubTranslationEngine(
+          simulatedDelay: Duration.zero,
+        ).translate('مرحب', 'ar-SD', 'en'),
+      );
       expect(stubResult, 'Translation Engine will be integrated here');
     },
   );

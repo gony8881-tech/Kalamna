@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../ai/model_manager/local_model_manager.dart';
 import '../../application/services/foundation_bootstrap_service.dart';
 import '../../application/usecases/phase0_usecases.dart';
 import '../../core/errors/app_failures.dart';
 import '../../domain/entities/dictionary_entry.dart';
+import '../../domain/entities/model_version.dart';
 import '../../domain/entities/supported_language.dart';
 import '../../domain/entities/translation_record.dart';
 import '../../domain/entities/user_settings.dart';
@@ -13,24 +15,27 @@ import '../../domain/repositories/dictionary_repository.dart';
 import '../../domain/repositories/settings_repository.dart';
 import '../../domain/repositories/translation_history_repository.dart';
 
-/// مزود الحالة المركزي للتطبيق مع مزامنة الإعدادات والسجل والقاموس محلياً في SQLite
+/// مزود الحالة المركزي للتطبيق مع مزامنة الإعدادات والسجل والقاموس والنماذج محلياً في SQLite
 class AppStateProvider extends ChangeNotifier {
   final FoundationBootstrapService? _bootstrapService;
   final SettingsRepository? _settingsRepository;
   final TranslationHistoryRepository? _historyRepository;
   final DictionaryRepository? _dictionaryRepository;
+  final LocalModelManager? _modelManager;
 
   AppStateProvider({
     FoundationBootstrapService? bootstrapService,
     SettingsRepository? settingsRepository,
     TranslationHistoryRepository? historyRepository,
     DictionaryRepository? dictionaryRepository,
+    LocalModelManager? modelManager,
     bool autoBootstrap = true,
   }) : this._internal(
           bootstrapService,
           settingsRepository,
           historyRepository,
           dictionaryRepository,
+          modelManager,
           autoBootstrap,
         );
 
@@ -39,6 +44,7 @@ class AppStateProvider extends ChangeNotifier {
     this._settingsRepository,
     this._historyRepository,
     this._dictionaryRepository,
+    this._modelManager,
     bool autoBootstrap,
   ) {
     if (autoBootstrap && _bootstrapService != null) {
@@ -68,6 +74,11 @@ class AppStateProvider extends ChangeNotifier {
   String? _dictionaryError;
   String _dictionaryQuery = '';
 
+  String _activeTranslationModelKey = LocalModelManager.stubTranslationModelKey;
+  String _activeTranslationModelPath = 'builtin://stub';
+  bool _isSelectedModelOnDisk = false;
+  String? _modelsDirectoryPath;
+
   Locale get locale => _locale;
   ThemeMode get themeMode => _themeMode;
   SupportedLanguage get sourceLanguage => _sourceLanguage;
@@ -88,6 +99,11 @@ class AppStateProvider extends ChangeNotifier {
   bool get isLoadingDictionary => _isLoadingDictionary;
   String? get dictionaryError => _dictionaryError;
   String get dictionaryQuery => _dictionaryQuery;
+
+  String get activeTranslationModelKey => _activeTranslationModelKey;
+  String get activeTranslationModelPath => _activeTranslationModelPath;
+  bool get isSelectedModelOnDisk => _isSelectedModelOnDisk;
+  String? get modelsDirectoryPath => _modelsDirectoryPath;
 
   TranslationDirection get currentDirection => TranslationDirection(
         source: _sourceLanguage,
@@ -115,6 +131,14 @@ class AppStateProvider extends ChangeNotifier {
       _dictionaryCount = snapshot.dictionaryCount;
       _previewDictionary = snapshot.previewEntries;
       _installedModelCount = snapshot.installedModels.length;
+
+      final activeTranslation = snapshot.installedModels.where(
+        (m) => m.modelType == LocalModelType.translation && m.isActive,
+      );
+      if (activeTranslation.isNotEmpty) {
+        _activeTranslationModelKey = activeTranslation.first.modelKey;
+        _activeTranslationModelPath = activeTranslation.first.filePath;
+      }
     } on AppFailure catch (e) {
       _foundationError = e.message;
     } catch (e) {
@@ -124,6 +148,9 @@ class AppStateProvider extends ChangeNotifier {
       _safeNotify();
     }
 
+    if (_modelManager != null) {
+      await _refreshModelStorageState();
+    }
     if (_historyRepository != null) {
       await loadHistory();
     }
@@ -131,6 +158,52 @@ class AppStateProvider extends ChangeNotifier {
       await loadDictionary();
     } else {
       _dictionaryEntries = _previewDictionary;
+      _safeNotify();
+    }
+  }
+
+  Future<void> _refreshModelStorageState() async {
+    final manager = _modelManager;
+    if (manager == null) return;
+    try {
+      final dir = await manager.getModelsDirectory();
+      _modelsDirectoryPath = dir.path;
+      _isSelectedModelOnDisk = await manager.hasModelInDirectory(
+        LocalModelManager.sudaneseOnnxFileName,
+      );
+      _safeNotify();
+    } catch (_) {
+      // الحفاظ على استقرار الواجهة عند تعذر الوصول لمسار التخزين
+    }
+  }
+
+  Future<void> selectTranslationModel(String modelKey) async {
+    _activeTranslationModelKey = modelKey;
+    final manager = _modelManager;
+    if (manager == null) {
+      _activeTranslationModelPath =
+          modelKey == LocalModelManager.stubTranslationModelKey
+              ? 'builtin://stub'
+              : LocalModelManager.sudaneseOnnxFileName;
+      _isSelectedModelOnDisk = false;
+      _safeNotify();
+      return;
+    }
+
+    _safeNotify();
+    try {
+      final selected = await manager.switchActiveTranslationModel(modelKey);
+      _activeTranslationModelPath = selected.filePath;
+      _isSelectedModelOnDisk =
+          modelKey != LocalModelManager.stubTranslationModelKey &&
+              await manager.hasModelInDirectory(
+                LocalModelManager.sudaneseOnnxFileName,
+              );
+      final allModels = await manager.listInstalledModels();
+      _installedModelCount = allModels.length;
+      _safeNotify();
+    } on AppFailure catch (e) {
+      _foundationError = e.message;
       _safeNotify();
     }
   }

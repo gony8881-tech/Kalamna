@@ -5,6 +5,7 @@ import 'ai/asr_engine/whisper_asr_stub.dart';
 import 'ai/model_manager/local_model_manager.dart';
 import 'ai/nlp_engine/sudanese_nlp_stub.dart';
 import 'ai/translation_engine/local_translation_stub.dart';
+import 'ai/translation_engine/onnx_translation_engine.dart';
 import 'ai/translation_engine/stub_translation_engine.dart';
 import 'ai/translation_engine/translation_engine.dart';
 import 'application/services/foundation_bootstrap_service.dart';
@@ -50,7 +51,7 @@ void main() {
       settingsRepository: settingsRepo,
       historyRepository: historyRepo,
       dictionaryRepository: dictionaryRepo,
-      translationEngine: const StubTranslationEngine(),
+      modelManager: modelManager,
     ),
   );
 }
@@ -61,6 +62,7 @@ class KalamnaApp extends StatelessWidget {
   final SettingsRepository? settingsRepository;
   final TranslationHistoryRepository? historyRepository;
   final DictionaryRepository? dictionaryRepository;
+  final LocalModelManager? modelManager;
   final TranslationEngine? translationEngine;
   final bool autoBootstrap;
 
@@ -70,24 +72,38 @@ class KalamnaApp extends StatelessWidget {
     this.settingsRepository,
     this.historyRepository,
     this.dictionaryRepository,
+    this.modelManager,
     this.translationEngine,
     this.autoBootstrap = true,
   });
 
   @override
   Widget build(BuildContext context) {
-    final activeEngine = translationEngine ?? const StubTranslationEngine();
     return MultiProvider(
       providers: [
-        Provider<TranslationEngine>.value(value: activeEngine),
         ChangeNotifierProvider<AppStateProvider>(
           create: (_) => AppStateProvider(
             bootstrapService: bootstrapService,
             settingsRepository: settingsRepository,
             historyRepository: historyRepository,
             dictionaryRepository: dictionaryRepository,
+            modelManager: modelManager,
             autoBootstrap: autoBootstrap,
           ),
+        ),
+        ProxyProvider<AppStateProvider, TranslationEngine>(
+          update: (_, state, __) {
+            if (translationEngine != null) {
+              return translationEngine!;
+            }
+            if (state.activeTranslationModelKey ==
+                LocalModelManager.stubTranslationModelKey) {
+              return const StubTranslationEngine();
+            }
+            return OnnxTranslationEngine(
+              modelFilePath: state.activeTranslationModelPath,
+            );
+          },
         ),
       ],
       child: Consumer<AppStateProvider>(

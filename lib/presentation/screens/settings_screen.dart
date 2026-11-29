@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../ai/model_manager/local_model_manager.dart';
 import '../../core/localization/app_localizations.dart';
 import '../state_management/app_state_provider.dart';
 
@@ -102,6 +103,87 @@ class SettingsScreen extends StatelessWidget {
                       state.setThemeMode(selection.first);
                     }
                   },
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  loc.translationEngineTitle,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  loc.translationEngineSubtitle,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurface.withValues(alpha: 0.78),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  key: ValueKey(
+                    'translation_engine_${state.activeTranslationModelKey}',
+                  ),
+                  initialValue: state.activeTranslationModelKey,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: loc.translationEngineLabel,
+                    isDense: true,
+                    constraints: const BoxConstraints(minHeight: 48.0),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  items: [
+                    DropdownMenuItem<String>(
+                      value: LocalModelManager.stubTranslationModelKey,
+                      child: Text(
+                        loc.modelOptionStub,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    DropdownMenuItem<String>(
+                      value: LocalModelManager.sudaneseOnnxModelKey,
+                      child: Text(
+                        loc.modelOptionSudanese,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                  onChanged: (selected) {
+                    if (selected != null) {
+                      state.selectTranslationModel(selected);
+                    }
+                  },
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  state.activeTranslationModelKey ==
+                          LocalModelManager.stubTranslationModelKey
+                      ? loc.modelStatusBuiltin
+                      : (state.isSelectedModelOnDisk
+                          ? loc.modelStatusOnDisk
+                          : loc.modelStatusNotDownloaded),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),

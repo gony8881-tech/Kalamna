@@ -159,6 +159,29 @@ class AppLocalizations {
   String dictionaryEntryCount(int count) =>
       isArabic ? '$count مدخل' : '$count entries';
 
+  // اختيار محرك الترجمة الديناميكي
+  String get translationEngineTitle =>
+      isArabic ? 'محرك الترجمة' : 'Translation Engine';
+  String get translationEngineSubtitle => isArabic
+      ? 'اختر نموذج الترجمة النشط المحفوظ في جدول model_versions'
+      : 'Select the active translation model saved in model_versions';
+  String get translationEngineLabel =>
+      isArabic ? 'النموذج النشط' : 'Active Model';
+  String get modelOptionStub =>
+      isArabic ? 'النموذج الافتراضي (Stub)' : 'Default Model (Stub)';
+  String get modelOptionSudanese => isArabic
+      ? 'النموذج السوداني (قيد التطوير)'
+      : 'Sudanese Model (In Development)';
+  String get modelStatusBuiltin => isArabic
+      ? 'جاهز — محرك تجريبي مدمج (Stub)'
+      : 'Ready — built-in Stub engine';
+  String get modelStatusOnDisk => isArabic
+      ? 'ملف ONNX متاح محلياً ويعمل أوفلاين'
+      : 'ONNX model file found locally for offline use';
+  String get modelStatusNotDownloaded => isArabic
+      ? 'ملف النموذج غير منزّل بعد في مجلد models/'
+      : 'Model file not downloaded yet in models/ directory';
+
   String historySubtitle() => isArabic
       ? 'محفوظ محلياً في جدول translations'
       : 'Stored locally in translations table';

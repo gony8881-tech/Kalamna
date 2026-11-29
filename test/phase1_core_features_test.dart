@@ -1,17 +1,30 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
+import 'package:kalamna/ai/model_manager/local_model_manager.dart';
+import 'package:kalamna/ai/nlp_engine/sudanese_nlp_stub.dart';
+import 'package:kalamna/ai/translation_engine/local_translation_stub.dart';
+import 'package:kalamna/ai/translation_engine/onnx_translation_engine.dart';
 import 'package:kalamna/ai/translation_engine/stub_translation_engine.dart';
 import 'package:kalamna/ai/translation_engine/translation_engine.dart';
 import 'package:kalamna/domain/entities/dictionary_entry.dart';
+import 'package:kalamna/domain/entities/model_version.dart';
+import 'package:kalamna/domain/entities/supported_language.dart';
 import 'package:kalamna/domain/entities/translation_record.dart';
 import 'package:kalamna/domain/entities/user_settings.dart';
+import 'package:kalamna/domain/interfaces/ai_pipeline_contracts.dart' as contracts;
 import 'package:kalamna/domain/repositories/dictionary_repository.dart';
+import 'package:kalamna/domain/repositories/model_version_repository.dart';
 import 'package:kalamna/domain/repositories/settings_repository.dart';
 import 'package:kalamna/domain/repositories/translation_history_repository.dart';
 import 'package:kalamna/main.dart';
+import 'package:kalamna/presentation/screens/translation_screen.dart';
+import 'package:kalamna/presentation/state_management/app_state_provider.dart';
 
 class _InMemorySettingsRepository implements SettingsRepository {
   UserSettings current = UserSettings(updatedAt: DateTime(2026));
@@ -144,6 +157,68 @@ class _RecordingTranslationEngine implements TranslationEngine {
     lastTargetLang = targetLang;
     return completer.future;
   }
+}
+
+class _InMemoryModelVersionRepo implements ModelVersionRepository {
+  final List<ModelVersion> models = [];
+
+  @override
+  Future<List<ModelVersion>> getAllModels() async => List.unmodifiable(models);
+
+  @override
+  Future<void> setActiveModel(ModelVersion model) async {
+    for (var i = 0; i < models.length; i++) {
+      final item = models[i];
+      if (item.modelType == model.modelType) {
+        final isMatch =
+            item.modelKey == model.modelKey && item.version == model.version;
+        models[i] = ModelVersion(
+          id: item.id ?? (i + 1),
+          modelKey: item.modelKey,
+          modelType: item.modelType,
+          version: item.version,
+          filePath: item.filePath,
+          expectedSha256: item.expectedSha256,
+          fileSizeBytes: item.fileSizeBytes,
+          minRamMb: item.minRamMb,
+          isActive: isMatch,
+          isVerified: isMatch ? true : item.isVerified,
+          installedAt: item.installedAt,
+        );
+      }
+    }
+  }
+
+  @override
+  Future<void> upsertModel(ModelVersion model) async {
+    models.removeWhere(
+      (m) => m.modelKey == model.modelKey && m.version == model.version,
+    );
+    models.add(model);
+  }
+}
+
+class _StubAsrEngine implements contracts.AsrEngine {
+  @override
+  String get engineId => 'stub_asr';
+  @override
+  bool get isLoaded => false;
+  @override
+  Future<void> loadModel(ModelVersion model) async {}
+  @override
+  Future<String> transcribeFile(
+    String audioFilePath, {
+    required SupportedLanguage languageHint,
+  }) async =>
+      '';
+  @override
+  Future<String> transcribePcm(
+    Float32List pcm16Khz, {
+    required SupportedLanguage languageHint,
+  }) async =>
+      '';
+  @override
+  Future<void> unload() async {}
 }
 
 void main() {
@@ -441,6 +516,118 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('لا توجد نتائج مطابقة'), findsOneWidget);
+    },
+  );
+
+  test(
+    'LocalModelManager resolves models directory, checks model files, and switches active model',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('kalamna_models_');
+      try {
+        final modelRepo = _InMemoryModelVersionRepo();
+        final manager = LocalModelManager(
+          modelRepository: modelRepo,
+          asrEngine: _StubAsrEngine(),
+          translationEngine: LocalTranslationEngineStub(),
+          nlpEngine: SudaneseNlpEngineStub(),
+          documentsDirectoryProvider: () async => tempDir,
+        );
+
+        final modelsDir = await manager.getModelsDirectory();
+        expect(await modelsDir.exists(), isTrue);
+        expect(
+          await manager.hasModelInDirectory(
+            LocalModelManager.sudaneseOnnxFileName,
+          ),
+          isFalse,
+        );
+
+        final onnxFile = File(
+          '${modelsDir.path}/${LocalModelManager.sudaneseOnnxFileName}',
+        );
+        await onnxFile.writeAsBytes([1, 2, 3, 4], flush: true);
+
+        expect(
+          await manager.hasModelInDirectory(
+            LocalModelManager.sudaneseOnnxFileName,
+          ),
+          isTrue,
+        );
+        final files = await manager.listLocalModelFiles();
+        expect(files.length, 1);
+
+        final provider = AppStateProvider(modelManager: manager);
+        await provider.selectTranslationModel(
+          LocalModelManager.sudaneseOnnxModelKey,
+        );
+
+        expect(
+          provider.activeTranslationModelKey,
+          LocalModelManager.sudaneseOnnxModelKey,
+        );
+        expect(provider.isSelectedModelOnDisk, isTrue);
+
+        final allModels = await modelRepo.getAllModels();
+        expect(allModels.length, 1);
+        expect(allModels.first.isActive, isTrue);
+        expect(
+          allModels.first.modelKey,
+          LocalModelManager.sudaneseOnnxModelKey,
+        );
+
+        await provider.selectTranslationModel(
+          LocalModelManager.stubTranslationModelKey,
+        );
+        final updatedModels = await modelRepo.getAllModels();
+        final activeModel = updatedModels.firstWhere((m) => m.isActive);
+        expect(activeModel.modelKey, LocalModelManager.stubTranslationModelKey);
+      } finally {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      }
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen switches translation model dynamically and updates TranslationEngine',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const KalamnaApp(autoBootstrap: false));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('الإعدادات'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('محرك الترجمة'), findsOneWidget);
+      expect(find.text('النموذج الافتراضي (Stub)'), findsOneWidget);
+
+      await tester.tap(find.text('النموذج الافتراضي (Stub)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await tester.tap(find.text('النموذج السوداني (قيد التطوير)').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(
+        find.text('ملف النموذج غير منزّل بعد في مجلد models/'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('الترجمة'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final translationContext = tester.element(find.byType(TranslationScreen));
+      final resolvedEngine = Provider.of<TranslationEngine>(
+        translationContext,
+        listen: false,
+      );
+      expect(resolvedEngine, isA<OnnxTranslationEngine>());
     },
   );
 }

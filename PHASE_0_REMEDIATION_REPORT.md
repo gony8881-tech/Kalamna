@@ -324,14 +324,13 @@ CREATE TABLE dataset_contributions (
 
 ---
 
-## 8. Phase 0 Status: CLOSED — PENDING CI VERIFICATION
+## 8. Phase 0 Status: CLOSED
 
-- `flutter test`: BLOCKED locally (Termux/PRoot — `libvk_swiftshader.so`)
-- PENDING GitHub Actions run
-- `Ready for Phase 1`: CONDITIONAL — will be YES once CI passes
+- Phase 0 Status: CLOSED
+- flutter test: PASS (GitHub Actions CI run #2 — https://github.com/gony8881-tech/Kalamna/actions)
+- Ready for Phase 1: YES
 - **البنود المتبقية للمتابعة لاحقاً:**
-  1. دفع المستودع إلى GitHub وتشغيل `.github/workflows/flutter-test.yml` للتحقق الفعلي من جميع حالات الاختبار (`test/phase0_architecture_test.dart` و`test/widget_test.dart`).
-  2. توسيع القاموس التجريبي من بذرة الـ 5 مدخلات (`PLACEHOLDER`) في Phase 2+.
+  1. توسيع القاموس التجريبي من بذرة الـ 5 مدخلات (`PLACEHOLDER`) في Phase 2+.
 
 ---
 
@@ -340,8 +339,8 @@ CREATE TABLE dataset_contributions (
 
 ---
 
-## 10. Ready for Phase 1: CONDITIONAL — will be YES once CI passes
-- **السبب:** اكتملت البنية المعمارية النظيفة ومخطط SQLite (6 جداول/4 فهارس) وعقود Stubs والهوية البصرية مع خط `NotoSansArabic-Variable.ttf` واجتياز `flutter pub get` و`flutter analyze`، ويبقى اعتماد الإغلاق النهائي مشروطاً بنجاح `flutter test` عبر GitHub Actions.
+## 10. Ready for Phase 1: YES
+- **السبب:** اكتملت البنية المعمارية النظيفة ومخطط SQLite (6 جداول/4 فهارس) وعقود Stubs والهوية البصرية مع خط `NotoSansArabic-Variable.ttf`، واجتاز المشروع `flutter pub get` و`flutter analyze` محلياً، كما نجحت جميع اختبارات `flutter test` في GitHub Actions (CI run #2 — https://github.com/gony8881-tech/Kalamna/actions) بعد إصلاح تعريب Cupertino وأحجام الأهداف اللمسية (`48px`).
 
 ---
 

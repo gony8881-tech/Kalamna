@@ -17,7 +17,7 @@ import 'data/repositories/sqlite_repositories.dart';
 import 'domain/repositories/dictionary_repository.dart';
 import 'domain/repositories/settings_repository.dart';
 import 'domain/repositories/translation_history_repository.dart';
-import 'presentation/screens/home_shell_screen.dart';
+import 'presentation/screens/splash_screen.dart';
 import 'presentation/state_management/app_state_provider.dart';
 import 'presentation/themes/kalamna_theme.dart';
 
@@ -117,7 +117,7 @@ class KalamnaApp extends StatelessWidget {
             theme: KalamnaTheme.lightTheme(),
             darkTheme: KalamnaTheme.darkTheme(),
             themeMode: state.themeMode,
-            home: const HomeShellScreen(),
+            home: const SplashScreen(),
           );
         },
       ),

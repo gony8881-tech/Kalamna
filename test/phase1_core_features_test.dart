@@ -23,6 +23,8 @@ import 'package:kalamna/domain/repositories/model_version_repository.dart';
 import 'package:kalamna/domain/repositories/settings_repository.dart';
 import 'package:kalamna/domain/repositories/translation_history_repository.dart';
 import 'package:kalamna/main.dart';
+import 'package:kalamna/presentation/screens/home_shell_screen.dart';
+import 'package:kalamna/presentation/screens/splash_screen.dart';
 import 'package:kalamna/presentation/screens/translation_screen.dart';
 import 'package:kalamna/presentation/state_management/app_state_provider.dart';
 
@@ -654,6 +656,48 @@ void main() {
         listen: false,
       );
       expect(resolvedEngine, isA<OnnxTranslationEngine>());
+    },
+  );
+
+  testWidgets(
+    'SplashScreen scales logo from 0.5 to 1.0 and navigates to HomeShellScreen after 2 seconds',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(const KalamnaApp(autoBootstrap: false));
+
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.byType(HomeShellScreen), findsNothing);
+
+      final splashScaffold = tester.widget<Scaffold>(
+        find.descendant(
+          of: find.byType(SplashScreen),
+          matching: find.byType(Scaffold),
+        ),
+      );
+      expect(splashScaffold.backgroundColor, const Color(0xFF111111));
+
+      final initialScale = tester.widget<ScaleTransition>(
+        find.descendant(
+          of: find.byType(SplashScreen),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(initialScale.scale.value, closeTo(0.5, 0.01));
+
+      // بعد مرور ثانية واحدة يكتمل التوسع إلى الحجم الطبيعي 1.0
+      await tester.pump(const Duration(seconds: 1));
+      final midScale = tester.widget<ScaleTransition>(
+        find.descendant(
+          of: find.byType(SplashScreen),
+          matching: find.byType(ScaleTransition),
+        ),
+      );
+      expect(midScale.scale.value, closeTo(1.0, 0.01));
+      expect(find.byType(SplashScreen), findsOneWidget);
+
+      // بعد مرور الثانيتين واكتمال الانتقال تظهر الشاشة الرئيسية
+      await tester.pumpAndSettle();
+      expect(find.byType(SplashScreen), findsNothing);
+      expect(find.byType(HomeShellScreen), findsOneWidget);
     },
   );
 }

@@ -283,8 +283,9 @@ class _LanguageDropdown extends StatelessWidget {
           isExpanded: true,
           decoration: InputDecoration(
             isDense: true,
+            constraints: const BoxConstraints(minHeight: 48.0),
             contentPadding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           items: SupportedLanguage.values

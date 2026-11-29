@@ -5,11 +5,32 @@ import '../../core/localization/app_localizations.dart';
 import '../../domain/entities/supported_language.dart';
 import '../state_management/app_state_provider.dart';
 import '../themes/kalamna_theme.dart';
+import '../widgets/language_direction_row.dart';
 import '../widgets/sudan_emblem_badge.dart';
+import 'history_screen.dart';
+import 'settings_screen.dart';
+import 'translation_screen.dart';
 
-/// الشاشة التأسيسية للمرحلة 0 — تعرض الهوية والاتجاهات الستة ووحدات النظام الجاهزة للربط
-class HomeShellScreen extends StatelessWidget {
+/// الشاشة الرئيسية والتنقل بين وحدات المرحلة 1 (الرئيسية / الترجمة / السجل / الإعدادات)
+class HomeShellScreen extends StatefulWidget {
   const HomeShellScreen({super.key});
+
+  @override
+  State<HomeShellScreen> createState() => _HomeShellScreenState();
+}
+
+class _HomeShellScreenState extends State<HomeShellScreen> {
+  int _selectedIndex = 0;
+
+  void _selectTab(int index, AppStateProvider state) {
+    if (_selectedIndex == index) return;
+    setState(() {
+      _selectedIndex = index;
+    });
+    if (index == 2) {
+      state.loadHistory();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -67,34 +88,90 @@ class HomeShellScreen extends StatelessWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (state.isBootstrapping) ...[
-              const LinearProgressIndicator(),
-              const SizedBox(height: 12),
-            ],
-            if (state.foundationError != null) ...[
-              _FoundationErrorBanner(
-                errorMessage: state.foundationError!,
-                retryLabel: loc.retryLabel,
-                onRetry: state.initializeFoundation,
-              ),
-              const SizedBox(height: 12),
-            ],
-            _PhaseStatusBanner(
-              badgeText: loc.offlineBadge,
-              phaseText: loc.phaseBanner,
+        child: switch (_selectedIndex) {
+          1 => const TranslationScreen(),
+          2 => const HistoryScreen(),
+          3 => const SettingsScreen(),
+          _ => _HomeOverviewBody(
+              loc: loc,
+              state: state,
+              onOpenTranslate: () => _selectTab(1, state),
             ),
-            const SizedBox(height: 16),
-            _LanguageDirectionCard(loc: loc, state: state),
-            const SizedBox(height: 16),
-            _SupportedDirectionsCard(loc: loc),
-            const SizedBox(height: 16),
-            _ModulesOverviewGrid(loc: loc, state: state),
-          ],
-        ),
+        },
       ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _selectedIndex,
+        onDestinationSelected: (index) => _selectTab(index, state),
+        destinations: [
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: loc.navHome,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.translate_outlined),
+            selectedIcon: const Icon(Icons.translate_rounded),
+            label: loc.navTranslate,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.history_outlined),
+            selectedIcon: const Icon(Icons.history_rounded),
+            label: loc.navHistory,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.tune_outlined),
+            selectedIcon: const Icon(Icons.tune_rounded),
+            label: loc.navSettings,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HomeOverviewBody extends StatelessWidget {
+  final AppLocalizations loc;
+  final AppStateProvider state;
+  final VoidCallback onOpenTranslate;
+
+  const _HomeOverviewBody({
+    required this.loc,
+    required this.state,
+    required this.onOpenTranslate,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        if (state.isBootstrapping) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 12),
+        ],
+        if (state.foundationError != null) ...[
+          _FoundationErrorBanner(
+            errorMessage: state.foundationError!,
+            retryLabel: loc.retryLabel,
+            onRetry: state.initializeFoundation,
+          ),
+          const SizedBox(height: 12),
+        ],
+        _PhaseStatusBanner(
+          badgeText: loc.offlineBadge,
+          phaseText: loc.phaseBanner,
+        ),
+        const SizedBox(height: 16),
+        _LanguageDirectionCard(
+          loc: loc,
+          state: state,
+          onOpenTranslate: onOpenTranslate,
+        ),
+        const SizedBox(height: 16),
+        _SupportedDirectionsCard(loc: loc),
+        const SizedBox(height: 16),
+        _ModulesOverviewGrid(loc: loc, state: state),
+      ],
     );
   }
 }
@@ -174,49 +251,23 @@ class _PhaseStatusBanner extends StatelessWidget {
 class _LanguageDirectionCard extends StatelessWidget {
   final AppLocalizations loc;
   final AppStateProvider state;
+  final VoidCallback onOpenTranslate;
 
   const _LanguageDirectionCard({
     required this.loc,
     required this.state,
+    required this.onOpenTranslate,
   });
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _LanguageDropdown(
-                    label: loc.sourceLanguageLabel,
-                    value: state.sourceLanguage,
-                    loc: loc,
-                    onChanged: state.setSourceLanguage,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 18, left: 6, right: 6),
-                  child: IconButton(
-                    tooltip: loc.swapLanguages,
-                    onPressed: state.swapLanguages,
-                    icon: Icon(Icons.swap_horiz_rounded, color: primary),
-                  ),
-                ),
-                Expanded(
-                  child: _LanguageDropdown(
-                    label: loc.targetLanguageLabel,
-                    value: state.targetLanguage,
-                    loc: loc,
-                    onChanged: state.setTargetLanguage,
-                  ),
-                ),
-              ],
-            ),
+            LanguageDirectionRow(loc: loc, state: state),
             const SizedBox(height: 14),
             Row(
               children: [
@@ -230,7 +281,7 @@ class _LanguageDirectionCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () => _showPhase0Notice(context, loc),
+                    onPressed: onOpenTranslate,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: KalamnaTheme.sudanGreen,
                       foregroundColor: KalamnaTheme.sudanWhite,
@@ -250,60 +301,6 @@ class _LanguageDirectionCard extends StatelessWidget {
   void _showPhase0Notice(BuildContext context, AppLocalizations loc) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(loc.phase0StubNotice)),
-    );
-  }
-}
-
-class _LanguageDropdown extends StatelessWidget {
-  final String label;
-  final SupportedLanguage value;
-  final AppLocalizations loc;
-  final ValueChanged<SupportedLanguage> onChanged;
-
-  const _LanguageDropdown({
-    required this.label,
-    required this.value,
-    required this.loc,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        DropdownButtonFormField<SupportedLanguage>(
-          key: ValueKey('${label}_${value.code}'),
-          initialValue: value,
-          isExpanded: true,
-          decoration: InputDecoration(
-            isDense: true,
-            constraints: const BoxConstraints(minHeight: 48.0),
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-          items: SupportedLanguage.values
-              .map(
-                (lang) => DropdownMenuItem<SupportedLanguage>(
-                  value: lang,
-                  child: Text(
-                    loc.languageName(lang.code),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              )
-              .toList(),
-          onChanged: (selected) {
-            if (selected != null) onChanged(selected);
-          },
-        ),
-      ],
     );
   }
 }

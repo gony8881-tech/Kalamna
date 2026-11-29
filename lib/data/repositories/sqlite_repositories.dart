@@ -89,6 +89,14 @@ class SqliteTranslationHistoryRepository
     });
   }
 
+  @override
+  Future<void> clearAllTranslations() {
+    return _guardDb(() async {
+      final db = await _dataSource.db;
+      await db.delete('translations');
+    });
+  }
+
   TranslationRecord _mapTranslation(Map<String, Object?> row) {
     return TranslationRecord(
       id: row['id'] as int?,

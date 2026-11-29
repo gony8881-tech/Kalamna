@@ -5,4 +5,5 @@ abstract interface class TranslationHistoryRepository {
   Future<List<TranslationRecord>> getRecentTranslations({int limit = 50});
   Future<void> toggleFavorite(int id, bool isFavorite);
   Future<void> deleteTranslation(int id);
+  Future<void> clearAllTranslations();
 }

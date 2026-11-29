@@ -12,6 +12,7 @@ import 'data/dictionaries/dictionary_asset_loader.dart';
 import 'data/local_database/kalamna_database.dart';
 import 'data/repositories/sqlite_repositories.dart';
 import 'domain/repositories/settings_repository.dart';
+import 'domain/repositories/translation_history_repository.dart';
 import 'presentation/screens/home_shell_screen.dart';
 import 'presentation/state_management/app_state_provider.dart';
 import 'presentation/themes/kalamna_theme.dart';
@@ -24,6 +25,7 @@ void main() {
   final dictionaryRepo =
       SqliteDictionaryRepository(dataSource, DictionaryAssetLoader());
   final settingsRepo = SqliteSettingsRepository(dataSource);
+  final historyRepo = SqliteTranslationHistoryRepository(dataSource);
   final modelRepo = SqliteModelVersionRepository(dataSource);
 
   final modelManager = LocalModelManager(
@@ -43,20 +45,23 @@ void main() {
     KalamnaApp(
       bootstrapService: bootstrapService,
       settingsRepository: settingsRepo,
+      historyRepository: historyRepo,
     ),
   );
 }
 
-/// الجذر الرئيسي لتطبيق كلامنا | KALAMNA (المرحلة 0: تأسيس المشروع)
+/// الجذر الرئيسي لتطبيق كلامنا | KALAMNA
 class KalamnaApp extends StatelessWidget {
   final FoundationBootstrapService? bootstrapService;
   final SettingsRepository? settingsRepository;
+  final TranslationHistoryRepository? historyRepository;
   final bool autoBootstrap;
 
   const KalamnaApp({
     super.key,
     this.bootstrapService,
     this.settingsRepository,
+    this.historyRepository,
     this.autoBootstrap = true,
   });
 
@@ -66,6 +71,7 @@ class KalamnaApp extends StatelessWidget {
       create: (_) => AppStateProvider(
         bootstrapService: bootstrapService,
         settingsRepository: settingsRepository,
+        historyRepository: historyRepository,
         autoBootstrap: autoBootstrap,
       ),
       child: Consumer<AppStateProvider>(

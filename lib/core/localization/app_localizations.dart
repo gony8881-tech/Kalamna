@@ -17,8 +17,8 @@ class AppLocalizations {
       ? 'شعار كلامنا المستوحى من علم السودان'
       : 'KALAMNA emblem inspired by the Sudanese flag';
   String get phaseBanner => isArabic
-      ? 'المرحلة 0: تأسيس المشروع (لم يتم دمج نماذج الذكاء الاصطناعي بعد)'
-      : 'Phase 0: Project Foundation (Offline AI models not integrated yet)';
+      ? 'المرحلة 1: الوظائف الأساسية (بدون نماذج الذكاء الاصطناعي بعد)'
+      : 'Phase 1: Core Features (AI models not integrated yet)';
   String get sourceLanguageLabel => isArabic ? 'لغة المصدر' : 'Source Language';
   String get targetLanguageLabel => isArabic ? 'لغة الهدف' : 'Target Language';
   String get swapLanguages => isArabic ? 'تبديل اللغتين' : 'Swap languages';
@@ -45,8 +45,91 @@ class AppLocalizations {
   String get toggleThemeTooltip => isArabic ? 'تبديل المظهر' : 'Toggle theme';
   String get retryLabel => isArabic ? 'إعادة المحاولة' : 'Retry';
   String get phase0StubNotice => isArabic
-      ? 'الترجمة الفعلية غير مفعّلة في Phase 0 — البنية المعمارية وقاعدة البيانات مهيأة للمرحلة القادمة.'
-      : 'Live translation is disabled in Phase 0 — architecture and SQLite schema are ready for Phase 1.';
+      ? 'الترجمة الفعلية غير مفعّلة بعد — البنية المعمارية وقاعدة البيانات جاهزتان لربط النماذج.'
+      : 'Live translation is not enabled yet — architecture and SQLite schema are ready for model integration.';
+
+  // التنقل الرئيسي (Phase 1)
+  String get navHome => isArabic ? 'الرئيسية' : 'Home';
+  String get navTranslate => isArabic ? 'الترجمة' : 'Translate';
+  String get navHistory => isArabic ? 'السجل' : 'History';
+  String get navSettings => isArabic ? 'الإعدادات' : 'Settings';
+
+  // شاشة الإعدادات
+  String get settingsScreenSubtitle => isArabic
+      ? 'تحفظ التفضيلات محلياً في جدول user_settings'
+      : 'Preferences are stored locally in user_settings';
+  String get appLanguageTitle => isArabic ? 'لغة التطبيق' : 'App Language';
+  String get appLanguageArabic => isArabic ? 'العربية (RTL)' : 'Arabic (RTL)';
+  String get appLanguageEnglish =>
+      isArabic ? 'الإنجليزية (LTR)' : 'English (LTR)';
+  String get appearanceTitle => isArabic ? 'مظهر التطبيق' : 'Appearance';
+  String get themeLight => isArabic ? 'الوضع الفاتح' : 'Light';
+  String get themeDark => isArabic ? 'الوضع الداكن' : 'Dark';
+  String get themeSystem => isArabic ? 'تلقائي (النظام)' : 'System';
+  String get preferencesTitle =>
+      isArabic ? 'تفضيلات السجل والبيانات' : 'History & Data Preferences';
+  String get autoSaveHistoryTitle =>
+      isArabic ? 'حفظ سجل الترجمات تلقائياً' : 'Auto-save translation history';
+  String get autoSaveHistorySubtitle => isArabic
+      ? 'تخزين الترجمات محلياً في جدول translations'
+      : 'Store translations locally in the translations table';
+  String get allowDatasetTitle => isArabic
+      ? 'السماح بجمع بيانات التدريب'
+      : 'Allow training dataset collection';
+  String get allowDatasetSubtitle => isArabic
+      ? 'بموافقة صريحة فقط — لا يتم إرسال أي بيانات تلقائياً'
+      : 'Opt-in only — no data is uploaded automatically';
+
+  // شاشة سجل الترجمات
+  String get historyScreenSubtitle => isArabic
+      ? 'البيانات المقروءة محلياً من جدول translations'
+      : 'Loaded locally from the translations table';
+  String get historyEmptyTitle =>
+      isArabic ? 'سجل الترجمات فارغ حالياً' : 'Translation history is empty';
+  String get historyEmptySubtitle => isArabic
+      ? 'ستظهر هنا الترجمات المحفوظة في قاعدة البيانات المحلية عند تفعيل الترجمة الفعلية.'
+      : 'Locally saved translations will appear here once live translation is enabled.';
+  String get deleteRecordTooltip => isArabic ? 'حذف السجل' : 'Delete entry';
+  String get clearAllButton => isArabic ? 'مسح الكل' : 'Clear All';
+  String get clearAllDialogTitle =>
+      isArabic ? 'مسح جميع السجلات' : 'Clear all history';
+  String get clearAllDialogMessage => isArabic
+      ? 'هل تريد حذف جميع سجلات الترجمة المحفوظة من قاعدة البيانات المحلية؟'
+      : 'Delete all saved translation records from the local database?';
+  String get cancelButton => isArabic ? 'إلغاء' : 'Cancel';
+  String get confirmClearButton => isArabic ? 'مسح الكل' : 'Clear All';
+  String get refreshHistoryTooltip =>
+      isArabic ? 'تحديث السجل' : 'Refresh history';
+  String get toggleFavoriteTooltip =>
+      isArabic ? 'تبديل المفضلة' : 'Toggle favorite';
+  String get historyClearedNotice =>
+      isArabic ? 'تم مسح جميع السجلات' : 'All history cleared';
+  String get historyDeletedNotice =>
+      isArabic ? 'تم حذف السجل' : 'Entry deleted';
+
+  // شاشة الترجمة (UI + Stub)
+  String get translationScreenTitle =>
+      isArabic ? 'الترجمة النصية' : 'Text Translation';
+  String get translationScreenSubtitle => isArabic
+      ? 'واجهة المرحلة 1 — بدون نماذج ذكاء اصطناعي بعد'
+      : 'Phase 1 UI — offline AI models not integrated yet';
+  String get translationInputLabel =>
+      isArabic ? 'النص المراد ترجمته' : 'Source text';
+  String get translationInputHint =>
+      isArabic ? 'اكتب النص هنا...' : 'Enter text to translate...';
+  String get clearInputTooltip => isArabic ? 'مسح النص' : 'Clear text';
+  String get convertButtonLabel => isArabic ? 'تحويل' : 'Convert';
+  String get translationOutputTitle =>
+      isArabic ? 'النتيجة' : 'Translation Result';
+  String get translationStubMessage => isArabic
+      ? 'قيد التطوير — سيتم تفعيل الترجمة المحلية عند ربط نماذج الذكاء الاصطناعي.'
+      : 'Under development — local translation will be enabled once AI models are integrated.';
+  String get translationEmptyInputHint => isArabic
+      ? 'أدخل نصاً أولاً ثم اضغط على زر التحويل.'
+      : 'Enter some text first, then tap Convert.';
+  String get translationOutputPlaceholder => isArabic
+      ? 'ستظهر نتيجة الترجمة هنا بعد تفعيل المحرك المحلي.'
+      : 'Translated text will appear here once the local engine is enabled.';
 
   String historySubtitle() => isArabic
       ? 'محفوظ محلياً في جدول translations'

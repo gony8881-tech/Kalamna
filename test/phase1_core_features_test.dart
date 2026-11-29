@@ -340,10 +340,25 @@ void main() {
       expect(find.text('أبشر'), findsOneWidget);
       expect(find.text('يا زول'), findsOneWidget);
 
-      await tester.scrollUntilVisible(find.text('مافي عوجة'), 200);
-      expect(find.text('مافي عوجة'), findsOneWidget);
+      final listScrollable = find.descendant(
+        of: find.byType(ListView),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        find.text('مافي عوجة'),
+        200,
+        scrollable: listScrollable,
+      );
+      expect(
+        find.descendant(of: find.byType(Card), matching: find.text('مافي عوجة')),
+        findsOneWidget,
+      );
 
-      await tester.scrollUntilVisible(find.byType(TextField), -200);
+      await tester.scrollUntilVisible(
+        find.byType(TextField),
+        -200,
+        scrollable: listScrollable,
+      );
       await tester.pumpAndSettle();
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
@@ -355,15 +370,27 @@ void main() {
       await tester.enterText(find.byType(TextField), 'كيفنك');
       await tester.pumpAndSettle();
 
-      expect(find.text('كيفنك'), findsOneWidget);
-      expect(find.text('أبشر'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(Card), matching: find.text('كيفنك')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: find.byType(Card), matching: find.text('أبشر')),
+        findsNothing,
+      );
 
       // بحث بالإنجليزية
       await tester.enterText(find.byType(TextField), 'Very good');
       await tester.pumpAndSettle();
 
-      expect(find.text('كويس شديد'), findsOneWidget);
-      expect(find.text('كيفنك'), findsNothing);
+      expect(
+        find.descendant(of: find.byType(Card), matching: find.text('كويس شديد')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: find.byType(Card), matching: find.text('كيفنك')),
+        findsNothing,
+      );
 
       // حالة عدم وجود نتائج
       await tester.enterText(find.byType(TextField), 'nonexistent_term_xyz');

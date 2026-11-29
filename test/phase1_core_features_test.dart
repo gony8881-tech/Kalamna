@@ -325,6 +325,10 @@ void main() {
         ),
       ]);
 
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       await tester.pumpWidget(
         KalamnaApp(
           dictionaryRepository: dictionaryRepo,
@@ -339,27 +343,9 @@ void main() {
       expect(find.text('5 مدخل'), findsOneWidget);
       expect(find.text('أبشر'), findsOneWidget);
       expect(find.text('يا زول'), findsOneWidget);
-
-      final listScrollable = find.descendant(
-        of: find.byType(ListView),
-        matching: find.byType(Scrollable),
-      );
-      await tester.scrollUntilVisible(
-        find.text('مافي عوجة'),
-        200,
-        scrollable: listScrollable,
-      );
-      expect(
-        find.descendant(of: find.byType(Card), matching: find.text('مافي عوجة')),
-        findsOneWidget,
-      );
-
-      await tester.scrollUntilVisible(
-        find.byType(TextField),
-        -200,
-        scrollable: listScrollable,
-      );
-      await tester.pumpAndSettle();
+      expect(find.text('كيفنك'), findsOneWidget);
+      expect(find.text('كويس شديد'), findsOneWidget);
+      expect(find.text('مافي عوجة'), findsOneWidget);
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));

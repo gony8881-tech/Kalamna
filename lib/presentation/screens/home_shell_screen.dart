@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../ai/translation_engine/translation_engine.dart';
 import '../../core/localization/app_localizations.dart';
 import '../../domain/entities/supported_language.dart';
 import '../state_management/app_state_provider.dart';
@@ -14,7 +15,9 @@ import 'translation_screen.dart';
 
 /// الشاشة الرئيسية والتنقل بين وحدات المرحلة 1 (الرئيسية / الترجمة / القاموس / السجل / الإعدادات)
 class HomeShellScreen extends StatefulWidget {
-  const HomeShellScreen({super.key});
+  final TranslationEngine? translationEngine;
+
+  const HomeShellScreen({super.key, this.translationEngine});
 
   @override
   State<HomeShellScreen> createState() => _HomeShellScreenState();
@@ -92,7 +95,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
       ),
       body: SafeArea(
         child: switch (_selectedIndex) {
-          1 => const TranslationScreen(),
+          1 => TranslationScreen(translationEngine: widget.translationEngine),
           2 => const DictionaryScreen(),
           3 => const HistoryScreen(),
           4 => const SettingsScreen(),

@@ -119,7 +119,14 @@ class AppLocalizations {
   String get translationInputHint =>
       isArabic ? 'اكتب النص هنا...' : 'Enter text to translate...';
   String get clearInputTooltip => isArabic ? 'مسح النص' : 'Clear text';
-  String get convertButtonLabel => isArabic ? 'تحويل' : 'Convert';
+  String get convertButtonLabel => isArabic ? 'ترجمة' : 'Translate';
+  String get translatingLabel =>
+      isArabic ? 'جاري الترجمة...' : 'Translating...';
+  String get voiceInputTooltip =>
+      isArabic ? 'الإدخال الصوتي (المرحلة 3)' : 'Voice input (Phase 3)';
+  String get voiceInputPhase3Notice => isArabic
+      ? 'التعرف على الصوت (ASR) قيد التحضير للمرحلة 3.'
+      : 'Voice recognition (ASR) is being prepared for Phase 3.';
   String get translationOutputTitle =>
       isArabic ? 'النتيجة' : 'Translation Result';
   String get translationStubMessage => isArabic

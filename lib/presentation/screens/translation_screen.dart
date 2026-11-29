@@ -1,14 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../ai/translation_engine/stub_translation_engine.dart';
+import '../../ai/translation_engine/translation_engine.dart';
 import '../../core/localization/app_localizations.dart';
 import '../state_management/app_state_provider.dart';
 import '../themes/kalamna_theme.dart';
 import '../widgets/language_direction_row.dart';
 
-/// شاشة واجهة الترجمة (المرحلة 1): تصميم الواجهة مع Stub مؤقت بدون تنفيذ ترجمة فعلية
+/// شاشة واجهة الترجمة: تدعم حقن محرك الترجمة (Stub / ONNX) وحالة التحميل وزر الميكروفون للمرحلة 3
 class TranslationScreen extends StatefulWidget {
-  const TranslationScreen({super.key});
+  final TranslationEngine? translationEngine;
+
+  const TranslationScreen({
+    super.key,
+    this.translationEngine,
+  });
 
   @override
   State<TranslationScreen> createState() => _TranslationScreenState();
@@ -16,7 +23,9 @@ class TranslationScreen extends StatefulWidget {
 
 class _TranslationScreenState extends State<TranslationScreen> {
   final TextEditingController _inputController = TextEditingController();
-  bool _showStubStatus = false;
+  bool _isTranslating = false;
+  String? _translatedText;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -24,20 +33,62 @@ class _TranslationScreenState extends State<TranslationScreen> {
     super.dispose();
   }
 
-  void _handleConvert(AppLocalizations loc) {
-    final hasText = _inputController.text.trim().isNotEmpty;
-    if (!hasText) {
+  TranslationEngine _resolveEngine(BuildContext context) {
+    if (widget.translationEngine != null) {
+      return widget.translationEngine!;
+    }
+    try {
+      return context.read<TranslationEngine>();
+    } on ProviderNotFoundException {
+      return const StubTranslationEngine();
+    }
+  }
+
+  Future<void> _handleTranslate(
+    AppLocalizations loc,
+    AppStateProvider state,
+  ) async {
+    final text = _inputController.text.trim();
+    if (text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(loc.translationEmptyInputHint)),
       );
       return;
     }
 
+    final engine = _resolveEngine(context);
     setState(() {
-      _showStubStatus = true;
+      _isTranslating = true;
+      _errorMessage = null;
     });
+
+    try {
+      final result = await engine.translate(
+        text,
+        state.sourceLanguage.code,
+        state.targetLanguage.code,
+      );
+      if (!mounted) return;
+      setState(() {
+        _translatedText = result;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isTranslating = false;
+        });
+      }
+    }
+  }
+
+  void _handleMicrophoneTap(AppLocalizations loc) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(loc.translationStubMessage)),
+      SnackBar(content: Text(loc.voiceInputPhase3Notice)),
     );
   }
 
@@ -112,26 +163,61 @@ class _TranslationScreenState extends State<TranslationScreen> {
                         ? null
                         : IconButton(
                             tooltip: loc.clearInputTooltip,
-                            onPressed: () {
-                              _inputController.clear();
-                              setState(() {
-                                _showStubStatus = false;
-                              });
-                            },
+                            onPressed: _isTranslating
+                                ? null
+                                : () {
+                                    _inputController.clear();
+                                    setState(() {
+                                      _translatedText = null;
+                                      _errorMessage = null;
+                                    });
+                                  },
                             icon: const Icon(Icons.clear_rounded),
                           ),
                   ),
                 ),
                 const SizedBox(height: 14),
-                ElevatedButton.icon(
-                  onPressed: () => _handleConvert(loc),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
-                    backgroundColor: KalamnaTheme.sudanGreen,
-                    foregroundColor: KalamnaTheme.sudanWhite,
-                  ),
-                  icon: const Icon(Icons.swap_calls_rounded),
-                  label: Text(loc.convertButtonLabel),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: _isTranslating
+                            ? null
+                            : () => _handleTranslate(loc, state),
+                        style: ElevatedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(48),
+                          backgroundColor: KalamnaTheme.sudanGreen,
+                          foregroundColor: KalamnaTheme.sudanWhite,
+                        ),
+                        icon: _isTranslating
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: KalamnaTheme.sudanWhite,
+                                ),
+                              )
+                            : const Icon(Icons.translate_rounded),
+                        label: Text(
+                          _isTranslating
+                              ? loc.translatingLabel
+                              : loc.convertButtonLabel,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    IconButton.outlined(
+                      tooltip: loc.voiceInputTooltip,
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(48, 48),
+                      ),
+                      onPressed: _isTranslating
+                          ? null
+                          : () => _handleMicrophoneTap(loc),
+                      icon: const Icon(Icons.mic_none_rounded),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -152,19 +238,38 @@ class _TranslationScreenState extends State<TranslationScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  _showStubStatus
-                      ? loc.translationStubMessage
-                      : loc.translationOutputPlaceholder,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: _showStubStatus
-                        ? colorScheme.primary
-                        : colorScheme.onSurface.withValues(alpha: 0.78),
-                    fontWeight:
-                        _showStubStatus ? FontWeight.w600 : FontWeight.normal,
+                if (_isTranslating) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 10),
+                  Text(
+                    loc.translatingLabel,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
+                ] else if (_errorMessage != null)
+                  Text(
+                    _errorMessage!,
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: colorScheme.error,
+                    ),
+                  )
+                else
+                  Text(
+                    _translatedText ?? loc.translationOutputPlaceholder,
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: _translatedText != null
+                          ? colorScheme.onSurface
+                          : colorScheme.onSurface.withValues(alpha: 0.78),
+                      fontWeight: _translatedText != null
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                    ),
+                  ),
               ],
             ),
           ),

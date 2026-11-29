@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:kalamna/ai/translation_engine/stub_translation_engine.dart';
+import 'package:kalamna/ai/translation_engine/translation_engine.dart';
 import 'package:kalamna/domain/entities/dictionary_entry.dart';
 import 'package:kalamna/domain/entities/translation_record.dart';
 import 'package:kalamna/domain/entities/user_settings.dart';
@@ -123,6 +127,25 @@ class _InMemoryDictionaryRepository implements DictionaryRepository {
   Future<void> seedFromAssetsIfEmpty() async {}
 }
 
+class _RecordingTranslationEngine implements TranslationEngine {
+  final Completer<String> completer = Completer<String>();
+  String? lastText;
+  String? lastSourceLang;
+  String? lastTargetLang;
+
+  @override
+  Future<String> translate(
+    String text,
+    String sourceLang,
+    String targetLang,
+  ) {
+    lastText = text;
+    lastSourceLang = sourceLang;
+    lastTargetLang = targetLang;
+    return completer.future;
+  }
+}
+
 void main() {
   testWidgets(
     'SettingsScreen persists language and dark/light theme to SettingsRepository',
@@ -232,16 +255,24 @@ void main() {
   );
 
   testWidgets(
-    'TranslationScreen provides UI and shows stub message without executing AI',
+    'TranslationScreen uses injected TranslationEngine with loading state and microphone button',
     (WidgetTester tester) async {
-      await tester.pumpWidget(const KalamnaApp(autoBootstrap: false));
+      final injectedEngine = _RecordingTranslationEngine();
+
+      await tester.pumpWidget(
+        KalamnaApp(
+          translationEngine: injectedEngine,
+          autoBootstrap: false,
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('الترجمة'));
       await tester.pumpAndSettle();
 
       expect(find.text('النص المراد ترجمته'), findsOneWidget);
-      expect(find.text('تحويل'), findsOneWidget);
+      expect(find.text('ترجمة'), findsOneWidget);
+      expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
 
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
@@ -251,15 +282,38 @@ void main() {
       await tester.enterText(find.byType(TextField), 'مرحب حبابك');
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('تحويل'));
+      await tester.tap(find.text('ترجمة'));
+      await tester.pump();
+
+      expect(find.text('جاري الترجمة...'), findsWidgets);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(injectedEngine.lastText, 'مرحب حبابك');
+      expect(injectedEngine.lastSourceLang, 'ar-SD');
+      expect(injectedEngine.lastTargetLang, 'en');
+
+      injectedEngine.completer.complete(
+        'Translation Engine will be integrated here',
+      );
       await tester.pumpAndSettle();
 
       expect(
-        find.text(
-          'قيد التطوير — سيتم تفعيل الترجمة المحلية عند ربط نماذج الذكاء الاصطناعي.',
-        ),
-        findsWidgets,
+        find.text('Translation Engine will be integrated here'),
+        findsOneWidget,
       );
+
+      // التحقق من زر الميكروفون التحضيري للمرحلة 3
+      await tester.tap(find.byTooltip('الإدخال الصوتي (المرحلة 3)'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('التعرف على الصوت (ASR) قيد التحضير للمرحلة 3.'),
+        findsOneWidget,
+      );
+
+      // التحقق من المحرك الوهمي الافتراضي مباشرة
+      final stubResult = await const StubTranslationEngine(
+        simulatedDelay: Duration.zero,
+      ).translate('مرحب', 'ar-SD', 'en');
+      expect(stubResult, 'Translation Engine will be integrated here');
     },
   );
 

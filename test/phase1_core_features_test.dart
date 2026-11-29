@@ -667,30 +667,37 @@ void main() {
       expect(find.byType(SplashScreen), findsOneWidget);
       expect(find.byType(HomeShellScreen), findsNothing);
 
+      final splashLogo = find
+          .descendant(
+            of: find.byType(SplashScreen),
+            matching: find.byType(Image),
+          )
+          .first;
+      expect(splashLogo, findsOneWidget);
+
       final splashScaffold = tester.widget<Scaffold>(
-        find.descendant(
-          of: find.byType(SplashScreen),
-          matching: find.byType(Scaffold),
-        ),
+        find
+            .descendant(
+              of: find.byType(SplashScreen),
+              matching: find.byType(Scaffold),
+            )
+            .first,
       );
       expect(splashScaffold.backgroundColor, const Color(0xFF111111));
 
-      final initialScale = tester.widget<ScaleTransition>(
-        find.descendant(
-          of: find.byType(SplashScreen),
-          matching: find.byType(ScaleTransition),
-        ),
-      );
+      final logoScaleFinder = find
+          .ancestor(
+            of: splashLogo,
+            matching: find.byType(ScaleTransition),
+          )
+          .first;
+
+      final initialScale = tester.widget<ScaleTransition>(logoScaleFinder);
       expect(initialScale.scale.value, closeTo(0.5, 0.01));
 
       // بعد مرور ثانية واحدة يكتمل التوسع إلى الحجم الطبيعي 1.0
       await tester.pump(const Duration(seconds: 1));
-      final midScale = tester.widget<ScaleTransition>(
-        find.descendant(
-          of: find.byType(SplashScreen),
-          matching: find.byType(ScaleTransition),
-        ),
-      );
+      final midScale = tester.widget<ScaleTransition>(logoScaleFinder);
       expect(midScale.scale.value, closeTo(1.0, 0.01));
       expect(find.byType(SplashScreen), findsOneWidget);
 
@@ -698,6 +705,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SplashScreen), findsNothing);
       expect(find.byType(HomeShellScreen), findsOneWidget);
+      expect(find.text('كلامنا | KALAMNA'), findsOneWidget);
     },
   );
 }
